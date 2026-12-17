@@ -6,13 +6,17 @@ const desktop = {
       '<button class="icon" data-app="' + a.id + '" aria-label="Open ' + WM.esc(a.title) + '">' +
         icon(a.icon, 40) + '<span class="icon-label">' + WM.esc(a.title) + "</span></button>"
     ).join("");
-    wrap.querySelectorAll(".icon").forEach(b => b.addEventListener("dblclick", () => WM.openApp(b.dataset.app)));
-    /* single tap also opens (touch friendly) */
-    let tapTimer;
-    wrap.querySelectorAll(".icon").forEach(b => b.addEventListener("click", () => {
-      clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => WM.openApp(b.dataset.app), 320);
-    }));
+
+    wrap.querySelectorAll(".icon").forEach(b => {
+      b.addEventListener("dblclick", () => WM.openApp(b.dataset.app));
+
+      /* single tap also opens (touch friendly) */
+      let tapTimer = null;
+      b.addEventListener("click", () => {
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => WM.openApp(b.dataset.app), 320);
+      });
+    });
   },
 
   renderTaskbar() {
@@ -20,14 +24,19 @@ const desktop = {
     const running = wm.windows;
     wrap.innerHTML = Object.values(WM.apps).map(a => {
       const win = running.find(w => w.dataset.app === a.id);
-      return '<button class="task-app' + (win ? " running" : "") + '" data-app="' + a.id + '" title="' + WM.esc(a.title) + '" aria-label="' + WM.esc(a.title) + '">' + icon(a.icon, 24) + "</button>";
+      return '<button class="task-app' + (win ? " running" : "") + '" data-app="' + a.id +
+        '" title="' + WM.esc(a.title) + '" aria-label="' + WM.esc(a.title) + '">' +
+        icon(a.icon, 24) + "</button>";
     }).join("");
-    wrap.querySelectorAll(".task-app").forEach(b => b.addEventListener("click", () => {
-      const win = wm.findWindow(b.dataset.app);
-      if (!win) { WM.openApp(b.dataset.app); return; }
-      if (win.classList.contains("minimized")) wm.restore(win);
-      else if (win.classList.contains("focused")) wm.minimize(win);
-      else wm.focus(win);
+
+    wrap.querySelectorAll(".task-app").forEach(b => {
+      b.addEventListener("click", () => {
+        const win = wm.findWindow(b.dataset.app);
+        if (!win) { WM.openApp(b.dataset.app); return; }
+        if (win.classList.contains("minimized")) wm.restore(win);
+        else if (win.classList.contains("focused")) wm.minimize(win);
+        else wm.focus(win);
+      });
     });
   },
 
@@ -35,12 +44,18 @@ const desktop = {
     const wrap = document.getElementById("startApps");
     const apps = Object.values(WM.apps).filter(a => a.title.toLowerCase().includes(filter));
     wrap.innerHTML = apps.length
-      ? apps.map(a => '<button class="start-app" data-app="' + a.id + '">' + icon(a.icon, 32) + "<span>" + WM.esc(a.title) + "</span></button>").join("")
+      ? apps.map(a =>
+          '<button class="start-app" data-app="' + a.id + '">' +
+            icon(a.icon, 32) + "<span>" + WM.esc(a.title) + "</span></button>"
+        ).join("")
       : '<p class="search-empty">No apps found.</p>';
-    wrap.querySelectorAll(".start-app").forEach(b => b.addEventListener("click", () => {
-      WM.openApp(b.dataset.app);
-      desktop.toggleStart(false);
-    }));
+
+    wrap.querySelectorAll(".start-app").forEach(b => {
+      b.addEventListener("click", () => {
+        WM.openApp(b.dataset.app);
+        desktop.toggleStart(false);
+      });
+    });
   },
 
   toggleStart(force) {
@@ -75,14 +90,22 @@ const desktop = {
   renderSearch(q) {
     const wrap = document.getElementById("searchResults");
     const ql = q.trim().toLowerCase();
-    const apps = Object.values(WM.apps).filter(a => a.title.toLowerCase().includes(ql) || a.id.includes(ql));
+    const apps = Object.values(WM.apps).filter(a =>
+      a.title.toLowerCase().includes(ql) || a.id.includes(ql)
+    );
     wrap.innerHTML = apps.length
-      ? apps.map(a => '<button class="search-result" data-app="' + a.id + '">' + icon(a.icon, 20) + "<span>" + WM.esc(a.title) + "</span></button>").join("")
+      ? apps.map(a =>
+          '<button class="search-result" data-app="' + a.id + '">' +
+            icon(a.icon, 20) + "<span>" + WM.esc(a.title) + "</span></button>"
+        ).join("")
       : '<p class="search-empty">Nothing matches your search.</p>';
-    wrap.querySelectorAll(".search-result").forEach(b => b.addEventListener("click", () => {
-      WM.openApp(b.dataset.app);
-      this.toggleSearch(false);
-    }));
+
+    wrap.querySelectorAll(".search-result").forEach(b => {
+      b.addEventListener("click", () => {
+        WM.openApp(b.dataset.app);
+        desktop.toggleSearch(false);
+      });
+    });
   },
 
   applySettings() {
@@ -90,9 +113,9 @@ const desktop = {
     const wp = WM.apps.settings.wallpapers.find(w => w.id === st.wallpaper) || WM.apps.settings.wallpapers[0];
     document.getElementById("desktop").style.background = wp.css;
     document.documentElement.style.setProperty("--accent", st.accent);
-    document.getElementById("taskbar").style.background = st.darkTaskbar
-      ? "var(--surface-dark)" : "rgba(243,246,251,.9)";
-    document.getElementById("taskbar").style.color = st.darkTaskbar ? "var(--text-on-dark)" : "var(--text)";
+    const bar = document.getElementById("taskbar");
+    bar.style.background = st.darkTaskbar ? "var(--surface-dark)" : "rgba(243,246,251,.9)";
+    bar.style.color = st.darkTaskbar ? "var(--text-on-dark)" : "var(--text)";
   },
 
   startClock() {
@@ -117,8 +140,10 @@ const desktop = {
 
     document.getElementById("startBtn").addEventListener("click", () => this.toggleStart());
     document.getElementById("searchBtn").addEventListener("click", () => this.toggleSearch());
-    document.getElementById("startSearchInput").addEventListener("input", e => this.renderStart(e.target.value.trim().toLowerCase()));
-    document.getElementById("searchInput").addEventListener("input", e => this.renderSearch(e.target.value));
+    document.getElementById("startSearchInput").addEventListener("input", e =>
+      this.renderStart(e.target.value.trim().toLowerCase()));
+    document.getElementById("searchInput").addEventListener("input", e =>
+      this.renderSearch(e.target.value));
 
     /* click outside closes overlays */
     document.addEventListener("pointerdown", e => {
